@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>GridMind — Utility Intelligence Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0a0d0f;
+  --surface: #0f1419;
+  --surface2: #141c24;
+  --border: #1f2d3d;
+  --border2: #243447;
+  --amber: #f59e0b;
+  --amber2: #fbbf24;
+  --amber-dim: #92400e;
+  --green: #10b981;
+  --red: #ef4444;
+  --blue: #38bdf8;
+  --warn: #f97316;
+  --text: #cbd5e1;
+  --text2: #94a3b8;
+  --muted: #334155;
+  --mono: 'Share Tech Mono', monospace;
+  --sans: 'Rajdhani', sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden;font-size:15px;}
+
+/* Scanline overlay */
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);pointer-events:none;z-index:999;}
+
+/* Ambient glow */
+body::before{content:'';position:fixed;top:-200px;left:50%;transform:translateX(-50%);width:800px;height:400px;background:radial-gradient(ellipse,rgba(245,158,11,0.06) 0%,transparent 70%);pointer-events:none;z-index:0;}
+
+/* ===== HEADER ===== */
+header{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:56px;background:rgba(10,13,15,0.96);border-bottom:1px solid var(--border);backdrop-filter:blur(16px);}
+.logo{display:flex;align-items:center;gap:12px;}
+.logo-mark{width:36px;height:36px;position:relative;display:flex;align-items:center;justify-content:center;}
+.logo-mark svg{width:36px;height:36px;}
+.logo-name{font-size:1.4rem;font-weight:700;letter-spacing:2px;color:var(--amber);text-transform:uppercase;}
+.logo-sub{font-size:0.6rem;font-family:var(--mono);color:var(--text2);letter-spacing:3px;text-transform:uppercase;margin-top:-2px;}
+.header-center{display:flex;gap:6px;}
+.nav-tab{font-family:var(--mono);font-size:0.68rem;padding:6px 14px;border-radius:4px;border:1px solid transparent;color:var(--text2);cursor:pointer;transition:all 0.15s;text-transform:uppercase;letter-spacing:1px;background:none;}
+.nav-tab.active,.nav-tab:hover{border-color:var(--amber);color:var(--amber);background:rgba(245,158,11,0.06);}
+.header-right{display:flex;align-items:center;gap:16px;}
+.sys-status{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:0.68rem;color:var(--green);background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);padding:5px 12px;border-radius:4px;}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0.3;}}
+.clock-display{font-family:var(--mono);font-size:0.75rem;color:var(--text2);text-align:right;line-height:1.4;}
+
+/* ===== ALERT BANNER ===== */
+.alert-banner{display:flex;align-items:center;gap:12px;padding:8px 28px;background:rgba(249,115,22,0.08);border-bottom:1px solid rgba(249,115,22,0.25);font-family:var(--mono);font-size:0.7rem;color:var(--warn);overflow:hidden;}
+.alert-label{background:var(--warn);color:#000;padding:2px 8px;border-radius:3px;font-weight:700;font-size:0.65rem;flex-shrink:0;}
+.alert-scroll{overflow:hidden;flex:1;}
+.alert-inner{display:flex;gap:48px;animation:scroll-alert 25s linear infinite;white-space:nowrap;}
+@keyframes scroll-alert{0%{transform:translateX(0);}100%{transform:translateX(-50%);}};
+
+/* ===== MAIN ===== */
+.main{position:relative;z-index:1;padding:20px 28px;}
+
+/* ===== KPI ROW ===== */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:20px;}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:16px 18px;position:relative;overflow:hidden;cursor:default;transition:border-color 0.2s,transform 0.15s;}
+.kpi-card:hover{border-color:var(--amber);transform:translateY(-2px);}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--kpi-color,var(--amber));}
+.kpi-card.warn::before{background:var(--warn);}
+.kpi-card.good::before{background:var(--green);}
+.kpi-card.bad::before{background:var(--red);}
+.kpi-card.info::before{background:var(--blue);}
+.kpi-label{font-family:var(--mono);font-size:0.6rem;color:var(--text2);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;}
+.kpi-value{font-size:2rem;font-weight:700;line-height:1;margin-bottom:4px;}
+.kpi-sub{font-family:var(--mono);font-size:0.62rem;display:flex;align-items:center;gap:4px;}
+.kpi-trend{font-size:0.65rem;margin-top:6px;font-family:var(--mono);}
+.up{color:var(--green);}
+.down{color:var(--red);}
+.warn-col{color:var(--warn);}
+
+/* ===== GRID LAYOUT ===== */
+.grid-a{display:grid;grid-template-columns:1fr 1fr 320px;gap:16px;margin-bottom:16px;}
+.grid-b{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.grid-c{display:grid;grid-template-columns:2fr 1fr;gap:16px;}
+
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:6px;overflow:hidden;}
+.panel-header{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--border);background:var(--surface2);}
+.panel-title{font-size:0.8rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--amber);}
+.panel-badge{font-family:var(--mono);font-size:0.62rem;padding:3px 8px;border-radius:3px;border:1px solid var(--border2);color:var(--text2);}
+.panel-badge.live{border-color:rgba(16,185,129,0.3);color:var(--green);background:rgba(16,185,129,0.06);}
+.panel-badge.warn{border-color:rgba(249,115,22,0.3);color:var(--warn);background:rgba(249,115,22,0.06);}
+.panel-body{padding:16px 18px;}
+
+/* ===== DEMAND FORECAST CHART ===== */
+.demand-chart{padding:16px 18px 10px;}
+.chart-legend{display:flex;gap:16px;margin-bottom:12px;}
+.legend-item{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:0.62rem;color:var(--text2);}
+.legend-dot{width:8px;height:8px;border-radius:50%;}
+
+/* ===== ASSET TABLE ===== */
+.asset-table{width:100%;border-collapse:collapse;}
+.asset-table th{font-family:var(--mono);font-size:0.6rem;color:var(--text2);letter-spacing:1.5px;text-transform:uppercase;padding:8px 12px;border-bottom:1px solid var(--border);text-align:left;background:var(--surface2);}
+.asset-table td{padding:9px 12px;border-bottom:1px solid rgba(31,45,61,0.5);font-size:0.82rem;vertical-align:middle;}
+.asset-table tr:hover td{background:rgba(245,158,11,0.03);}
+.asset-table tr:last-child td{border-bottom:none;}
+.risk-bar-wrap{width:80px;background:var(--border);border-radius:2px;height:5px;overflow:hidden;}
+.risk-bar{height:100%;border-radius:2px;transition:width 0.5s;}
+.status-pill{font-family:var(--mono);font-size:0.6rem;padding:2px 8px;border-radius:3px;text-transform:uppercase;letter-spacing:1px;}
+.status-pill.critical{background:rgba(239,68,68,0.12);color:var(--red);border:1px solid rgba(239,68,68,0.25);}
+.status-pill.warning{background:rgba(249,115,22,0.12);color:var(--warn);border:1px solid rgba(249,115,22,0.25);}
+.status-pill.normal{background:rgba(16,185,129,0.1);color:var(--green);border:1px solid rgba(16,185,129,0.2);}
+.status-pill.monitor{background:rgba(56,189,248,0.1);color:var(--blue);border:1px solid rgba(56,189,248,0.2);}
+
+/* ===== GRID MAP ===== */
+.grid-map{padding:16px 18px;position:relative;}
+.substation-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.sub-node{border-radius:6px;padding:10px 8px;text-align:center;border:1px solid;cursor:pointer;transition:transform 0.15s,filter 0.15s;position:relative;}
+.sub-node:hover{transform:scale(1.05);filter:brightness(1.3);}
+.sub-node.ok{background:rgba(16,185,129,0.08);border-color:rgba(16,185,129,0.3);}
+.sub-node.warn{background:rgba(249,115,22,0.08);border-color:rgba(249,115,22,0.3);}
+.sub-node.crit{background:rgba(239,68,68,0.08);border-color:rgba(239,68,68,0.3);}
+.sub-node.off{background:rgba(51,65,85,0.3);border-color:rgba(51,65,85,0.5);}
+.sub-id{font-family:var(--mono);font-size:0.62rem;font-weight:700;}
+.sub-node.ok .sub-id{color:var(--green);}
+.sub-node.warn .sub-id{color:var(--warn);}
+.sub-node.crit .sub-id{color:var(--red);}
+.sub-node.off .sub-id{color:var(--muted);}
+.sub-load{font-family:var(--mono);font-size:0.58rem;color:var(--text2);margin-top:3px;}
+.sub-pulse{width:6px;height:6px;border-radius:50%;margin:4px auto 0;animation:blink 1.5s infinite;}
+.sub-node.ok .sub-pulse{background:var(--green);}
+.sub-node.warn .sub-pulse{background:var(--warn);}
+.sub-node.crit .sub-pulse{background:var(--red);animation:blink 0.6s infinite;}
+.sub-node.off .sub-pulse{background:var(--muted);animation:none;}
+
+/* ===== GOVERNANCE PANEL ===== */
+.gov-items{display:flex;flex-direction:column;gap:8px;padding:14px 18px;}
+.gov-item{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--border);border-radius:5px;background:var(--surface2);transition:border-color 0.15s;}
+.gov-item:hover{border-color:var(--amber);}
+.gov-icon{width:32px;height:32px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.gov-body{flex:1;}
+.gov-title{font-size:0.82rem;font-weight:600;}
+.gov-desc{font-family:var(--mono);font-size:0.62rem;color:var(--text2);margin-top:2px;}
+.gov-score{text-align:right;}
+.gov-pct{font-family:var(--mono);font-size:1rem;font-weight:700;}
+.gov-label{font-family:var(--mono);font-size:0.58rem;color:var(--text2);}
+.progress-bar{height:4px;border-radius:2px;background:var(--border);margin-top:4px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:2px;transition:width 1s ease;}
+
+/* ===== ANOMALY FEED ===== */
+.anomaly-feed{max-height:280px;overflow-y:auto;}
+.anomaly-feed::-webkit-scrollbar{width:3px;}
+.anomaly-feed::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+.anomaly-item{display:flex;gap:12px;padding:10px 18px;border-bottom:1px solid rgba(31,45,61,0.5);animation:fadein 0.4s ease;transition:background 0.15s;cursor:default;}
+.anomaly-item:hover{background:rgba(245,158,11,0.02);}
+@keyframes fadein{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}
+.a-severity{width:4px;border-radius:2px;flex-shrink:0;align-self:stretch;}
+.a-severity.crit{background:var(--red);}
+.a-severity.warn{background:var(--warn);}
+.a-severity.info{background:var(--blue);}
+.a-body{flex:1;}
+.a-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;}
+.a-title{font-size:0.8rem;font-weight:600;}
+.a-time{font-family:var(--mono);font-size:0.6rem;color:var(--text2);}
+.a-detail{font-family:var(--mono);font-size:0.65rem;color:var(--text2);line-height:1.4;}
+.a-tag{font-family:var(--mono);font-size:0.58rem;padding:1px 6px;border-radius:2px;margin-left:6px;}
+.a-tag.crit{background:rgba(239,68,68,0.12);color:var(--red);}
+.a-tag.warn{background:rgba(249,115,22,0.12);color:var(--warn);}
+.a-tag.info{background:rgba(56,189,248,0.1);color:var(--blue);}
+
+/* ===== FORECAST ACCURACY ===== */
+.accuracy-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 18px;}
+.acc-card{background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:12px;text-align:center;}
+.acc-val{font-size:1.5rem;font-weight:700;color:var(--amber);}
+.acc-label{font-family:var(--mono);font-size:0.6rem;color:var(--text2);margin-top:4px;letter-spacing:1px;}
+.acc-trend{font-family:var(--mono);font-size:0.62rem;margin-top:4px;}
+
+/* ===== DATA PIPELINE STATUS ===== */
+.pipeline-items{padding:10px 18px;display:flex;flex-direction:column;gap:6px;}
+.pipe-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:4px;border:1px solid var(--border);background:var(--surface2);}
+.pipe-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.pipe-dot.active{background:var(--green);box-shadow:0 0 6px var(--green);}
+.pipe-dot.warn{background:var(--warn);animation:blink 1s infinite;}
+.pipe-dot.off{background:var(--muted);}
+.pipe-name{font-size:0.78rem;font-weight:600;flex:1;}
+.pipe-stat{font-family:var(--mono);font-size:0.62rem;color:var(--text2);}
+.pipe-rate{font-family:var(--mono);font-size:0.65rem;color:var(--green);}
+
+/* ===== FOOTER ===== */
+footer{margin-top:24px;padding:16px 28px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:0.62rem;color:var(--muted);}
+footer span{color:var(--amber);}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 36 36" fill="none">
+        <polygon points="18,2 34,10 34,26 18,34 2,26 2,10" stroke="#f59e0b" stroke-width="1.5" fill="rgba(245,158,11,0.06)"/>
+        <path d="M18 8 L13 20 H18 L14 28 L24 16 H19 L22 8 Z" fill="#f59e0b"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-name">GridMind</div>
+      <div class="logo-sub">Utility Intelligence Platform</div>
+    </div>
+  </div>
+  <div class="header-center">
+    <button class="nav-tab active">Overview</button>
+    <button class="nav-tab">Assets</button>
+    <button class="nav-tab">Forecasting</button>
+    <button class="nav-tab">Governance</button>
+    <button class="nav-tab">Reports</button>
+  </div>
+  <div class="header-right">
+    <div class="sys-status"><div class="status-dot"></div>ALL SYSTEMS NOMINAL</div>
+    <div class="clock-display" id="clock">--:--:--<br/>-- --- ----</div>
+  </div>
+</header>
+
+<!-- ALERT BANNER -->
+<div class="alert-banner">
+  <div class="alert-label">⚡ ALERTS</div>
+  <div class="alert-scroll">
+    <div class="alert-inner" id="alertScroll"></div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- KPI ROW -->
+  <div class="kpi-row">
+    <div class="kpi-card good">
+      <div class="kpi-label">Grid Reliability</div>
+      <div class="kpi-value" style="color:var(--green)" id="kpi-reliability">0%</div>
+      <div class="kpi-sub up">▲ +0.3% vs last quarter</div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="kpi-label">Assets at Risk</div>
+      <div class="kpi-value" style="color:var(--warn)" id="kpi-assets">0</div>
+      <div class="kpi-sub warn-col">⚠ 3 critical · 11 warning</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Demand Forecast Acc.</div>
+      <div class="kpi-value" style="color:var(--amber)" id="kpi-forecast">0%</div>
+      <div class="kpi-sub up">▲ MAPE 2.1% (7-day)</div>
+    </div>
+    <div class="kpi-card info">
+      <div class="kpi-label">Data Pipeline Health</div>
+      <div class="kpi-value" style="color:var(--blue)" id="kpi-pipeline">0%</div>
+      <div class="kpi-sub" style="color:var(--blue)">● 18/19 feeds active</div>
+    </div>
+    <div class="kpi-card bad">
+      <div class="kpi-label">Outage Risk (24H)</div>
+      <div class="kpi-value" style="color:var(--red)" id="kpi-outage">0</div>
+      <div class="kpi-sub down">▼ Zones flagged by AI model</div>
+    </div>
+  </div>
+
+  <!-- ROW A: Demand Forecast + Asset Risk + Grid Map -->
+  <div class="grid-a">
+
+    <!-- DEMAND FORECAST CHART -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Energy Demand Forecast</div>
+        <div style="display:flex;gap:6px;">
+          <div class="panel-badge live">● LIVE</div>
+          <div class="panel-badge">72-HR WINDOW</div>
+        </div>
+      </div>
+      <div class="demand-chart">
+        <div class="chart-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>Forecasted (AI)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div>Actual Demand</div>
+          <div class="legend-item"><div class="legend-dot" style="background:rgba(239,68,68,0.6)"></div>Peak Threshold</div>
+        </div>
+        <svg width="100%" height="200" viewBox="0 0 500 200" id="demandChart" style="overflow:visible;"></svg>
+        <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.58rem;color:var(--muted);margin-top:6px;" id="demandXLabels"></div>
+      </div>
+    </div>
+
+    <!-- ASSET FAILURE RISK TABLE -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Predictive Asset Risk</div>
+        <div class="panel-badge warn">14 FLAGGED</div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="asset-table" id="assetTable">
+          <thead>
+            <tr>
+              <th>Asset ID</th>
+              <th>Type</th>
+              <th>Risk Score</th>
+              <th>Status</th>
+              <th>Days to Failure</th>
+            </tr>
+          </thead>
+          <tbody id="assetBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SUBSTATION GRID MAP -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Substation Map</div>
+        <div class="panel-badge live">● REAL-TIME</div>
+      </div>
+      <div class="grid-map">
+        <div class="substation-grid" id="substationGrid"></div>
+        <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:0.6rem;color:var(--green)"><div style="width:8px;height:8px;border-radius:50%;background:var(--green)"></div>NORMAL</div>
+          <div style="display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:0.6rem;color:var(--warn)"><div style="width:8px;height:8px;border-radius:50%;background:var(--warn)"></div>WARN</div>
+          <div style="display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:0.6rem;color:var(--red)"><div style="width:8px;height:8px;border-radius:50%;background:var(--red)"></div>CRITICAL</div>
+          <div style="display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:0.6rem;color:var(--muted)"><div style="width:8px;height:8px;border-radius:50%;background:var(--muted)"></div>OFFLINE</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW B: Anomaly Feed + Data Governance -->
+  <div class="grid-b">
+
+    <!-- ANOMALY / OUTAGE DETECTION FEED -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">AI Anomaly Detection Feed</div>
+        <div class="panel-badge warn">● ACTIVE MONITORING</div>
+      </div>
+      <div class="anomaly-feed" id="anomalyFeed"></div>
+    </div>
+
+    <!-- DATA GOVERNANCE -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Data Governance Health</div>
+        <div class="panel-badge">Q1 2025</div>
+      </div>
+      <div class="gov-items" id="govItems"></div>
+    </div>
+  </div>
+
+  <!-- ROW C: Forecast Accuracy + Pipeline Status -->
+  <div class="grid-c">
+
+    <!-- FORECAST ACCURACY METRICS -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Model Performance Metrics</div>
+        <div class="panel-badge">FinBERT-ENERGY + LSTM + XGBoost</div>
+      </div>
+      <div class="accuracy-grid" id="accuracyGrid"></div>
+    </div>
+
+    <!-- DATA PIPELINE STATUS -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Data Pipeline Status</div>
+        <div class="panel-badge live">● 18 ACTIVE</div>
+      </div>
+      <div class="pipeline-items" id="pipelineItems"></div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  <div>GridMind v2.4 — <span>Head of Data & Information Management</span> · Electric Utility Division</div>
+  <div>Stack: Python · Apache Kafka · Spark · PostgreSQL · AWS · LSTM · XGBoost · SCADA Integration</div>
+  <div id="footer-time">2025 GridMind Analytics</div>
+</footer>
+
+<script>
+// ====== CLOCK ======
+function updateClock(){
+  const n=new Date();
+  const t=n.toTimeString().split(' ')[0];
+  const d=n.toDateString();
+  document.getElementById('clock').innerHTML=`${t}<br/>${d}`;
+}
+setInterval(updateClock,1000);updateClock();
+
+// ====== ALERT BANNER ======
+const ALERTS=[
+  '⚡ TX-114 TRANSFORMER — Thermal anomaly detected, maintenance dispatched',
+  '📊 Demand forecast updated — Peak load expected 6PM-9PM (+14% above baseline)',
+  '🔧 Asset SUB-07 — Vibration sensor threshold exceeded, risk score 87/100',
+  '📡 SCADA feed reconnected — Zone 4 data pipeline restored after 3-min gap',
+  '⚠ Weather alert — High wind event forecast, pre-positioning crews in Zones 2 & 5',
+  '✅ Data governance audit complete — 94.2% compliance score achieved',
+  '🤖 AI model retrained — Demand forecast MAPE improved from 3.4% to 2.1%',
+  '🔴 CRITICAL: Feeder F-229 protection relay showing abnormal trip pattern',
+];
+const alertText=ALERTS.join('      ·      ');
+document.getElementById('alertScroll').innerHTML=`<span>${alertText}</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span>${alertText}</span>`;
+
+// ====== COUNTER ANIMATION ======
+function animCount(el,target,suffix='',decimals=0,dur=1400){
+  let st=null;
+  function step(ts){
+    if(!st)st=ts;
+    const p=Math.min((ts-st)/dur,1);
+    const e=1-Math.pow(1-p,3);
+    const v=target*e;
+    el.textContent=(decimals>0?v.toFixed(decimals):Math.floor(v))+suffix;
+    if(p<1)requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+setTimeout(()=>{
+  animCount(document.getElementById('kpi-reliability'),99.7,'%',1);
+  animCount(document.getElementById('kpi-assets'),14,'');
+  animCount(document.getElementById('kpi-forecast'),97.9,'%',1);
+  animCount(document.getElementById('kpi-pipeline'),94.7,'%',1);
+  animCount(document.getElementById('kpi-outage'),7,'');
+},400);
+
+// ====== DEMAND FORECAST CHART ======
+function drawDemandChart(){
+  const svg=document.getElementById('demandChart');
+  const W=500,H=200,pad={top:10,right:10,bottom:20,left:36};
+  const n=24;
+  // Actual (past 12hrs)
+  const actual=[];let v=320;
+  for(let i=0;i<12;i++){v+=(Math.random()-0.5)*30;v=Math.max(250,Math.min(500,v));actual.push(Math.round(v));}
+  // Forecast (24hrs)
+  const forecast=[];let fv=actual[actual.length-1];
+  // Morning ramp, evening peak
+  for(let i=0;i<n;i++){
+    const h=(i+12)%24;
+    const base=h>=7&&h<=9?420:h>=17&&h<=21?480:h>=0&&h<=5?260:350;
+    fv=fv*0.3+base*0.7+(Math.random()-0.5)*20;
+    fv=Math.max(220,Math.min(520,fv));
+    forecast.push(Math.round(fv));
+  }
+  const all=[...actual,...forecast];
+  const minV=Math.min(...all)-20;const maxV=Math.max(...all)+20;
+  const xS=i=>pad.left+(i/(n+12-1))*(W-pad.left-pad.right);
+  const yS=v=>pad.top+(1-(v-minV)/(maxV-minV))*(H-pad.top-pad.bottom);
+  // Peak threshold line
+  const peakY=yS(470);
+  // Build paths
+  let actPath='',fcPath='',areaPath='';
+  actual.forEach((v,i)=>{actPath+=(i===0?`M${xS(i)},${yS(v)}`:`L${xS(i)},${yS(v)}`);});
+  forecast.forEach((v,i)=>{
+    const x=xS(i+12);const y=yS(v);
+    if(i===0){fcPath=`M${xS(11)},${yS(actual[11])} L${x},${y}`;areaPath=`M${xS(11)},${yS(minV)} L${xS(11)},${yS(actual[11])} L${x},${y}`;}
+    else{fcPath+=` L${x},${y}`;areaPath+=` L${x},${y}`;}
+  });
+  areaPath+=` L${xS(n+11)},${yS(minV)} Z`;
+
+  svg.innerHTML=`
+  <defs>
+    <linearGradient id="fcGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.0"/>
+    </linearGradient>
+    <filter id="ambglow"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <!-- Grid -->
+  ${[0,0.25,0.5,0.75,1].map(t=>{const y=pad.top+t*(H-pad.top-pad.bottom);const val=Math.round(maxV-(maxV-minV)*t);return`<line x1="${pad.left}" x2="${W-pad.right}" y1="${y}" y2="${y}" stroke="#1f2d3d" stroke-width="1"/>
+  <text x="${pad.left-4}" y="${y+4}" fill="#334155" font-size="9" text-anchor="end" font-family="Share Tech Mono">${val}</text>`;}).join('')}
+  <!-- Peak threshold -->
+  <line x1="${pad.left}" x2="${W-pad.right}" y1="${peakY}" y2="${peakY}" stroke="rgba(239,68,68,0.4)" stroke-width="1" stroke-dasharray="6,4"/>
+  <text x="${W-pad.right+2}" y="${peakY+4}" fill="rgba(239,68,68,0.7)" font-size="8" font-family="Share Tech Mono">PEAK</text>
+  <!-- Forecast area -->
+  <path d="${areaPath}" fill="url(#fcGrad)"/>
+  <!-- Actual line -->
+  <path d="${actPath}" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Forecast line -->
+  <path d="${fcPath}" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6,3" filter="url(#ambglow)" stroke-linecap="round"/>
+  <!-- Join dot -->
+  <circle cx="${xS(11)}" cy="${yS(actual[11])}" r="4" fill="#f59e0b" opacity="0.9"/>
+  <!-- NOW label -->
+  <line x1="${xS(11)}" x2="${xS(11)}" y1="${pad.top}" y2="${H-pad.bottom}" stroke="rgba(245,158,11,0.25)" stroke-width="1" stroke-dasharray="3,3"/>
+  <text x="${xS(11)}" y="${pad.top-2}" fill="#f59e0b" font-size="8" text-anchor="middle" font-family="Share Tech Mono">NOW</text>
+  <!-- MW label -->
+  <text transform="rotate(-90)" x="${-H/2}" y="10" fill="#334155" font-size="8" text-anchor="middle" font-family="Share Tech Mono">MW</text>
+  `;
+  // X labels
+  const labels=[];
+  for(let i=0;i<36;i+=6){const h=(i)%24;labels.push(`${String(h).padStart(2,'0')}:00`);}
+  document.getElementById('demandXLabels').innerHTML=labels.map(l=>`<span>${l}</span>`).join('');
+}
+drawDemandChart();
+setInterval(()=>{drawDemandChart();},10000);
+
+// ====== ASSET TABLE ======
+const ASSET_TYPES=['Transformer','Feeder','Circuit Breaker','Switch Gear','Power Line','Relay','Capacitor Bank','Substation Bus'];
+const ASSET_STATUS=['critical','warning','normal','monitor'];
+function genAssets(){
+  const assets=[];
+  const ids=['TX-114','FDR-229','CB-087','SG-331','PL-445','RLY-12','CAP-78','BUS-003','TX-201','FDR-115','CB-044','SG-118'];
+  ids.forEach((id,i)=>{
+    const risk=i<3?Math.floor(Math.random()*15+80):i<5?Math.floor(Math.random()*20+55):Math.floor(Math.random()*40+10);
+    const status=risk>80?'critical':risk>60?'warning':risk>40?'monitor':'normal';
+    const dtf=risk>80?Math.floor(Math.random()*10+1):risk>60?Math.floor(Math.random()*30+10):Math.floor(Math.random()*200+60);
+    assets.push({id,type:ASSET_TYPES[i%ASSET_TYPES.length],risk,status,dtf});
+  });
+  return assets.sort((a,b)=>b.risk-a.risk);
+}
+function renderAssets(){
+  const assets=genAssets();
+  const riskColors={critical:'var(--red)',warning:'var(--warn)',monitor:'var(--blue)',normal:'var(--green)'};
+  document.getElementById('assetBody').innerHTML=assets.map(a=>`
+    <tr>
+      <td><span style="font-family:var(--mono);font-size:0.75rem;color:var(--amber)">${a.id}</span></td>
+      <td style="color:var(--text2);font-size:0.78rem">${a.type}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="risk-bar-wrap"><div class="risk-bar" style="width:${a.risk}%;background:${riskColors[a.status]}"></div></div>
+          <span style="font-family:var(--mono);font-size:0.7rem;color:${riskColors[a.status]}">${a.risk}</span>
+        </div>
+      </td>
+      <td><span class="status-pill ${a.status}">${a.status}</span></td>
+      <td style="font-family:var(--mono);font-size:0.72rem;color:${a.dtf<14?'var(--red)':a.dtf<45?'var(--warn)':'var(--text2)'}">${a.status==='normal'?'—':a.dtf+'d'}</td>
+    </tr>
+  `).join('');
+}
+renderAssets();
+
+// ====== SUBSTATION GRID ======
+const SUB_STATES=['ok','ok','ok','ok','warn','warn','crit','off'];
+function buildSubstations(){
+  const grid=document.getElementById('substationGrid');
+  const states=[];for(let i=0;i<16;i++)states.push(SUB_STATES[Math.floor(Math.random()*SUB_STATES.length)]);
+  // Force at least 1 crit, 2 warn
+  states[2]='crit';states[7]='warn';states[11]='warn';
+  grid.innerHTML=states.map((s,i)=>{
+    const load=s==='off'?'--':`${Math.floor(Math.random()*60+30)}%`;
+    return`<div class="sub-node ${s}" title="Substation ${String(i+1).padStart(2,'0')}">
+      <div class="sub-id">SUB-${String(i+1).padStart(2,'0')}</div>
+      <div class="sub-load">${load}</div>
+      <div class="sub-pulse"></div>
+    </div>`;
+  }).join('');
+}
+buildSubstations();
+setInterval(buildSubstations,12000);
+
+// ====== ANOMALY FEED ======
+const ANOMALIES_POOL=[
+  {sev:'crit',title:'Transformer TX-114 — Thermal Runaway Risk',detail:'Oil temp 112°C (+28°C above normal). Predicted failure in 4-7 days. Work order dispatched.',tag:'ASSET'},
+  {sev:'warn',title:'Feeder F-229 — Abnormal Load Pattern',detail:'Load spike 340% above 7-day baseline. Possible illegal tap or meter bypass.',tag:'ANOMALY'},
+  {sev:'crit',title:'Zone 3 — Outage Probability 84%',detail:'High wind + aged infrastructure combo. AI model confidence: 0.91. Pre-positioning crews.',tag:'OUTAGE'},
+  {sev:'info',title:'Data Pipeline — SCADA Feed Restored',detail:'Zone 4 SCADA connection re-established after 3min gap. 847 buffered records synced.',tag:'PIPELINE'},
+  {sev:'warn',title:'Circuit Breaker CB-087 — Trip Count Anomaly',detail:'12 trips in 24hrs vs 1.2 avg. Relay coordination issue suspected.',tag:'ASSET'},
+  {sev:'info',title:'Demand Forecast — Model Retrain Complete',detail:'7-day MAPE improved: 3.4% → 2.1%. New weather integration layer active.',tag:'MODEL'},
+  {sev:'warn',title:'Capacitor Bank CAP-78 — Reactive Power Deviation',detail:'Power factor dropped to 0.82 (target: >0.95). Auto-switching failed.',tag:'ASSET'},
+  {sev:'crit',title:'Relay RLY-12 — Protection Coordination Failure',detail:'Zone overlap detected. Risk of cascading trip event in sector 4.',tag:'CRITICAL'},
+  {sev:'info',title:'Data Governance — Lineage Audit Complete',detail:'98.4% of data assets tagged. 23 orphaned records flagged for remediation.',tag:'GOVERNANCE'},
+];
+const TIMES=['just now','1m ago','3m ago','7m ago','12m ago','18m ago','24m ago','31m ago','45m ago'];
+let feedItems=[...ANOMALIES_POOL].sort(()=>Math.random()-0.5);
+function renderFeed(){
+  document.getElementById('anomalyFeed').innerHTML=feedItems.slice(0,8).map((a,i)=>`
+    <div class="anomaly-item">
+      <div class="a-severity ${a.sev}"></div>
+      <div class="a-body">
+        <div class="a-top">
+          <div class="a-title">${a.title}<span class="a-tag ${a.sev}">${a.tag}</span></div>
+          <div class="a-time">${TIMES[i]||'1h ago'}</div>
+        </div>
+        <div class="a-detail">${a.detail}</div>
+      </div>
+    </div>
+  `).join('');
+}
+renderFeed();
+setInterval(()=>{
+  const newItem=ANOMALIES_POOL[Math.floor(Math.random()*ANOMALIES_POOL.length)];
+  feedItems.unshift(newItem);if(feedItems.length>20)feedItems.pop();
+  renderFeed();
+},5000);
+
+// ====== DATA GOVERNANCE ======
+const GOV_ITEMS=[
+  {icon:'🗂',title:'Data Catalog Coverage',desc:'Assets documented in enterprise catalog',pct:94,color:'var(--green)'},
+  {icon:'🔒',title:'Data Quality Score',desc:'Completeness + accuracy + timeliness',pct:91,color:'var(--amber)'},
+  {icon:'📋',title:'Regulatory Compliance',desc:'NERC CIP + FERC reporting standards',pct:98,color:'var(--green)'},
+  {icon:'🔗',title:'Data Lineage Mapping',desc:'End-to-end pipeline traceability',pct:87,color:'var(--warn)'},
+];
+document.getElementById('govItems').innerHTML=GOV_ITEMS.map(g=>`
+  <div class="gov-item">
+    <div class="gov-icon" style="background:rgba(245,158,11,0.08)">${g.icon}</div>
+    <div class="gov-body">
+      <div class="gov-title">${g.title}</div>
+      <div class="gov-desc">${g.desc}</div>
+      <div class="progress-bar" style="margin-top:6px;"><div class="progress-fill" style="width:${g.pct}%;background:${g.color}"></div></div>
+    </div>
+    <div class="gov-score">
+      <div class="gov-pct" style="color:${g.color}">${g.pct}%</div>
+      <div class="gov-label">SCORE</div>
+    </div>
+  </div>
+`).join('');
+
+// ====== ACCURACY METRICS ======
+const ACC_METRICS=[
+  {val:'97.9%',label:'FORECAST ACCURACY',trend:'▲ +1.8%',up:true},
+  {val:'2.1%',label:'MAPE (7-DAY)',trend:'▼ -1.3%',up:true},
+  {val:'0.91',label:'MODEL CONFIDENCE',trend:'▲ STABLE',up:true},
+  {val:'14ms',label:'DETECTION LATENCY',trend:'▼ -6ms',up:true},
+  {val:'99.7%',label:'GRID RELIABILITY',trend:'▲ +0.3%',up:true},
+  {val:'847K',label:'RECORDS/HOUR',trend:'● NOMINAL',up:true},
+];
+document.getElementById('accuracyGrid').innerHTML=ACC_METRICS.map(m=>`
+  <div class="acc-card">
+    <div class="acc-val">${m.val}</div>
+    <div class="acc-label">${m.label}</div>
+    <div class="acc-trend ${m.up?'up':'down'}">${m.trend}</div>
+  </div>
+`).join('');
+
+// ====== PIPELINE STATUS ======
+const PIPELINES=[
+  {name:'SCADA — Zone 1-4',stat:'847K rec/hr',rate:'LIVE',state:'active'},
+  {name:'Smart Meter AMI Feed',stat:'2.1M rec/hr',rate:'LIVE',state:'active'},
+  {name:'Weather API (NWS)',stat:'5-min refresh',rate:'LIVE',state:'active'},
+  {name:'SCADA — Zone 5',stat:'Reconnecting...',rate:'DELAYED',state:'warn'},
+  {name:'Asset Sensor IoT',stat:'14,220 devices',rate:'LIVE',state:'active'},
+  {name:'EMS / DMS Integration',stat:'Real-time sync',rate:'LIVE',state:'active'},
+];
+document.getElementById('pipelineItems').innerHTML=PIPELINES.map(p=>`
+  <div class="pipe-item">
+    <div class="pipe-dot ${p.state}"></div>
+    <div class="pipe-name">${p.name}</div>
+    <div class="pipe-stat">${p.stat}</div>
+    <div class="pipe-rate" style="color:${p.state==='warn'?'var(--warn)':'var(--green)'}">${p.rate}</div>
+  </div>
+`).join('');
+</script>
+</body>
+</html>
